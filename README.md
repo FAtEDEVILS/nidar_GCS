@@ -58,7 +58,10 @@ mission-planner/
    ```
 
 4. **Configure your Mapbox token**
-   Open `static/index.html`, find `mapboxgl.accessToken`, and replace it with your own public token (`pk.eyJ1...`) from your Mapbox account.
+   Create a `.env` file in the project root (ignored by `.gitignore`) and set `MAPBOX_ACCESS_TOKEN` to your public token (`pk.eyJ1...`) from your Mapbox account:
+   ```env
+   MAPBOX_ACCESS_TOKEN=pk.eyJ1...
+   ```
 
 5. **Start the local server**
    ```bash
@@ -98,6 +101,7 @@ mission-planner/
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/` | Serves the NIDAR web dashboard |
+| `GET` | `/api/config` | Returns frontend configuration (e.g. `mapbox_access_token` from `.env`) |
 | `GET` | `/api/all` | Combined IMU, GPS, and system/serial status |
 | `GET` | `/api/imu` | Current IMU orientation, rates, and accelerometer data |
 | `POST` | `/api/imu/zero` | Zero current orientation as level (`0°, 0°, 0°`) |

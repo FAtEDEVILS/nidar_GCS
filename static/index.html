@@ -706,127 +706,135 @@ function showMapError(msg) {
   document.getElementById('map-err-msg').textContent = msg;
 }
 
-try {
-  if (typeof mapboxgl === 'undefined') throw new Error('mapboxgl script not loaded');
+window.updateMapDrone = function(){};
+window.clearTrail     = function(){};
+window.centerDrone    = function(){};
+window.cycleStyle     = function(){};
 
-  mapboxgl.accessToken = 'pk.eyJ1Ijoic2thbWVzaDAwNyIsImEiOiJjbXgzNzU2ZmwwMWs3MnhzYW5vdGkybTljIn0.NlClZjod3AFylA4fOtr6JA';
+(async function initMap() {
+  try {
+    if (typeof mapboxgl === 'undefined') throw new Error('mapboxgl script not loaded');
 
-  map = new mapboxgl.Map({
-    container: 'map',
-    style: STYLES[0].url,
-    center: [77.5946, 12.9716],
-    zoom: 16,
-    pitch: 0,
-    antialias: true,
-  });
+    const cfgRes = await fetch('/api/config', { cache: 'no-store' });
+    if (!cfgRes.ok) throw new Error('Failed to load map config (HTTP ' + cfgRes.status + ')');
+    const cfg = await cfgRes.json();
+    if (!cfg.mapbox_access_token) throw new Error('Missing MAPBOX_ACCESS_TOKEN in .env');
 
-  map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
-  map.addControl(new mapboxgl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    mapboxgl.accessToken = cfg.mapbox_access_token;
 
-  // Drone marker
-  const droneEl = document.createElement('div');
-  droneEl.className = 'drone-el';
-  droneEl.innerHTML = `<svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="19" cy="19" r="4" fill="#58a6ff"/>
-    <line x1="19" y1="15" x2="19" y2="5"  stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="19" y1="23" x2="19" y2="33" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="15" y1="19" x2="5"  y2="19" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="23" y1="19" x2="33" y2="19" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="19" cy="5"  r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
-    <circle cx="19" cy="33" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
-    <circle cx="5"  cy="19" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
-    <circle cx="33" cy="19" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
-    <polygon points="19,1 17,5 21,5" fill="#3fb950"/>
-  </svg>`;
+    map = new mapboxgl.Map({
+      container: 'map',
+      style: STYLES[0].url,
+      center: [_droneLng, _droneLat],
+      zoom: 16,
+      pitch: 0,
+      antialias: true,
+    });
 
-  const droneMarker = new mapboxgl.Marker({ element: droneEl, anchor: 'center' })
-    .setLngLat([77.5946, 12.9716])
-    .addTo(map);
+    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new mapboxgl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
-  function setupTrailLayer() {
-    if (!map.getSource('trail')) {
-      map.addSource('trail', {
-        type: 'geojson',
-        data: { type: 'Feature', geometry: { type: 'LineString', coordinates: trailCoords } }
-      });
-      map.addLayer({
-        id: 'trail',
-        type: 'line',
-        source: 'trail',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#58a6ff', 'line-width': 2.5, 'line-opacity': 0.85 }
-      });
-    }
-    mapReady = true;
-  }
+    // Drone marker
+    const droneEl = document.createElement('div');
+    droneEl.className = 'drone-el';
+    droneEl.innerHTML = `<svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="19" cy="19" r="4" fill="#58a6ff"/>
+      <line x1="19" y1="15" x2="19" y2="5"  stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="19" y1="23" x2="19" y2="33" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="15" y1="19" x2="5"  y2="19" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="23" y1="19" x2="33" y2="19" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="19" cy="5"  r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+      <circle cx="19" cy="33" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+      <circle cx="5"  cy="19" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+      <circle cx="33" cy="19" r="4" fill="none" stroke="#3fb950" stroke-width="1.6"/>
+      <polygon points="19,1 17,5 21,5" fill="#3fb950"/>
+    </svg>`;
 
-  map.on('load', setupTrailLayer);
-  map.on('style.load', () => { mapReady = false; setTimeout(setupTrailLayer, 100); });
-  map.on('error', e => {
-    // Log without crashing on circular objects; only show fatal overlay if style itself fails
-    const msg = (e && e.error && e.error.message) ? e.error.message : 'Tile/network warning';
-    console.warn('Mapbox warning:', msg);
-  });
+    const droneMarker = new mapboxgl.Marker({ element: droneEl, anchor: 'center' })
+      .setLngLat([_droneLng, _droneLat])
+      .addTo(map);
 
-  // User panning detection
-  let userPanning = false, panTimer;
-  map.on('mousedown',  () => { userPanning = true; clearTimeout(panTimer); });
-  map.on('mouseup',    () => { panTimer = setTimeout(() => { userPanning = false; }, 5000); });
-  map.on('touchstart', () => { userPanning = true; clearTimeout(panTimer); });
-  map.on('touchend',   () => { panTimer = setTimeout(() => { userPanning = false; }, 5000); });
-
-  let lastPanTime = 0;
-
-  window.updateMapDrone = function(lng, lat, heading) {
-    droneMarker.setLngLat([lng, lat]);
-    droneEl.style.transform = `rotate(${heading}deg)`;
-
-    const last = trailCoords[trailCoords.length - 1];
-    if (!last || Math.abs(last[0] - lng) > 1e-6 || Math.abs(last[1] - lat) > 1e-6) {
-      trailCoords.push([lng, lat]);
-      if (trailCoords.length > 1000) trailCoords.shift();
-      if (mapReady && map.getSource('trail')) {
-        map.getSource('trail').setData({
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: trailCoords }
+    function setupTrailLayer() {
+      if (!map.getSource('trail')) {
+        map.addSource('trail', {
+          type: 'geojson',
+          data: { type: 'Feature', geometry: { type: 'LineString', coordinates: trailCoords } }
+        });
+        map.addLayer({
+          id: 'trail',
+          type: 'line',
+          source: 'trail',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#58a6ff', 'line-width': 2.5, 'line-opacity': 0.85 }
         });
       }
+      mapReady = true;
     }
 
-    const now = performance.now();
-    if (!userPanning && now - lastPanTime > 250) {
-      lastPanTime = now;
-      map.panTo([lng, lat], { duration: 240 });
-    }
-  };
+    map.on('load', setupTrailLayer);
+    map.on('style.load', () => { mapReady = false; setTimeout(setupTrailLayer, 100); });
+    map.on('error', e => {
+      // Log without crashing on circular objects; only show fatal overlay if style itself fails
+      const msg = (e && e.error && e.error.message) ? e.error.message : 'Tile/network warning';
+      console.warn('Mapbox warning:', msg);
+    });
 
-  window.clearTrail = function() {
-    trailCoords = [];
-    if (mapReady && map.getSource('trail')) {
-      map.getSource('trail').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] } });
-    }
-  };
+    // User panning detection
+    let userPanning = false, panTimer;
+    map.on('mousedown',  () => { userPanning = true; clearTimeout(panTimer); });
+    map.on('mouseup',    () => { panTimer = setTimeout(() => { userPanning = false; }, 5000); });
+    map.on('touchstart', () => { userPanning = true; clearTimeout(panTimer); });
+    map.on('touchend',   () => { panTimer = setTimeout(() => { userPanning = false; }, 5000); });
 
-  window.centerDrone = function() {
-    map.flyTo({ center: [_droneLng, _droneLat], zoom: 17, speed: 1.4 });
-    userPanning = false;
-  };
+    let lastPanTime = 0;
 
-  window.cycleStyle = function() {
-    styleIdx = (styleIdx + 1) % STYLES.length;
-    document.getElementById('style-lbl').textContent = STYLES[styleIdx].label;
-    mapReady = false;
-    map.setStyle(STYLES[styleIdx].url);
-  };
+    window.updateMapDrone = function(lng, lat, heading) {
+      droneMarker.setLngLat([lng, lat]);
+      droneEl.style.transform = `rotate(${heading}deg)`;
 
-} catch (e) {
-  console.error('Map init failed:', e);
-  showMapError(e.message);
-  window.updateMapDrone = function(){};
-  window.clearTrail     = function(){};
-  window.centerDrone    = function(){};
-  window.cycleStyle     = function(){};
-}
+      const last = trailCoords[trailCoords.length - 1];
+      if (!last || Math.abs(last[0] - lng) > 1e-6 || Math.abs(last[1] - lat) > 1e-6) {
+        trailCoords.push([lng, lat]);
+        if (trailCoords.length > 1000) trailCoords.shift();
+        if (mapReady && map.getSource('trail')) {
+          map.getSource('trail').setData({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: trailCoords }
+          });
+        }
+      }
+
+      const now = performance.now();
+      if (!userPanning && now - lastPanTime > 250) {
+        lastPanTime = now;
+        map.panTo([lng, lat], { duration: 240 });
+      }
+    };
+
+    window.clearTrail = function() {
+      trailCoords = [];
+      if (mapReady && map.getSource('trail')) {
+        map.getSource('trail').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] } });
+      }
+    };
+
+    window.centerDrone = function() {
+      map.flyTo({ center: [_droneLng, _droneLat], zoom: 17, speed: 1.4 });
+      userPanning = false;
+    };
+
+    window.cycleStyle = function() {
+      styleIdx = (styleIdx + 1) % STYLES.length;
+      document.getElementById('style-lbl').textContent = STYLES[styleIdx].label;
+      mapReady = false;
+      map.setStyle(STYLES[styleIdx].url);
+    };
+
+  } catch (e) {
+    console.error('Map init failed:', e);
+    showMapError(e.message);
+  }
+})();
 </script>
 </body>
 </html>

@@ -6,6 +6,8 @@ with fallback to simulated data and simulated GPS telemetry.
 
 from contextlib import asynccontextmanager
 import math
+import os
+from pathlib import Path
 import random
 import time
 from typing import Optional
@@ -17,6 +19,30 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from serial_imu import SerialIMUManager
+
+
+def _load_env_file(env_path: Path) -> None:
+    """Load key=value pairs from a local .env file without overriding existing env vars."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_env_file(Path(__file__).resolve().parent / ".env")
 
 imu_manager = SerialIMUManager(baudrate=115200)
 
@@ -185,6 +211,14 @@ def get_status():
         "uptime_seconds": round(t, 1),
         "rssi": random.randint(-75, -55),
         "serial": imu_manager.get_status(),
+    }
+
+
+@app.get("/api/config", tags=["System"])
+def get_config():
+    """Returns public frontend configuration loaded from environment variables."""
+    return {
+        "mapbox_access_token": os.getenv("MAPBOX_ACCESS_TOKEN", ""),
     }
 
 
