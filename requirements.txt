@@ -1,0 +1,18 @@
+
+fastapi
+uvicorn
+pyserial
+
+ 1. Arduino IDE (v1.8.x or v2.x)
+ 2. VEGA ARIES v3 Board Manager Installation:
+  https://gitlab.com/riscv-vega/vega-arduino/-/raw/main/package_vega_index.json
+ 3. Required Arduino Libraries (Tools -> Manage Libraries...):
+    - Adafruit Unified Sensor  (Adafruit_Sensor.h)
+    - Adafruit LSM303DLHC      (Adafruit_LSM303_U.h)
+    - Adafruit L3GD20 U        (Adafruit_L3GD20_U.h)
+    - Wire (built-in; uses TwoWire Wire(0) for ARIES v3 I2C0)
+ 4. USB-to-UART Driver (Windows):
+    - Silicon Labs CP210x USB to UART Bridge VCP Driver
+      (Required if COM port does not appear when plugging in ARIES v3)
+
+
