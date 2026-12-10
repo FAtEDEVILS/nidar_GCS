@@ -1,9 +1,3 @@
-"""
-NIDAR - Local Server
-Integrates live IMU sensor readings over serial (Aries v3 + L3GD20 + LSM303DLHC)
-with fallback to simulated data and simulated GPS telemetry.
-"""
-
 from contextlib import asynccontextmanager
 import math
 import os
@@ -14,7 +8,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -109,6 +103,9 @@ def _get_simulated_imu():
     accel_x = math.sin(math.radians(pitch)) * 9.81 + random.gauss(0, 0.05)
     accel_y = -math.sin(math.radians(roll)) * 9.81 + random.gauss(0, 0.05)
     accel_z = math.cos(math.radians(roll)) * math.cos(math.radians(pitch)) * 9.81 + random.gauss(0, 0.05)
+    mag_x = 38.0 * math.cos(math.radians(yaw)) + random.gauss(0, 0.25)
+    mag_y = -38.0 * math.sin(math.radians(yaw)) + random.gauss(0, 0.25)
+    mag_z = -18.0 + random.gauss(0, 0.25)
     return {
         "roll": round(roll, 3),
         "pitch": round(pitch, 3),
@@ -119,6 +116,9 @@ def _get_simulated_imu():
         "accel_x": round(accel_x, 4),
         "accel_y": round(accel_y, 4),
         "accel_z": round(accel_z, 4),
+        "mag_x": round(mag_x, 3),
+        "mag_y": round(mag_y, 3),
+        "mag_z": round(mag_z, 3),
         "timestamp": round(time.time(), 3),
         "source": "simulated",
         "format": "sim",
@@ -136,6 +136,12 @@ def _get_active_imu():
 class SerialConnectRequest(BaseModel):
     port: Optional[str] = None
     baudrate: int = 115200
+
+
+class CalibrationVectorRequest(BaseModel):
+    x: float = 0.0
+    y: float = 0.0
+    z: float = 0.0
 
 
 
@@ -157,6 +163,42 @@ def unzero_imu():
     return imu_manager.clear_zero()
 
 
+@app.get("/api/calibration", tags=["Calibration"])
+def get_calibration():
+    """Return current IMU calibration offsets and level tare state."""
+    return imu_manager.get_calibration()
+
+
+@app.post("/api/calibration/gyro", tags=["Calibration"])
+def set_gyro_calibration(req: CalibrationVectorRequest):
+    """Set gyroscope bias offsets in deg/s."""
+    return imu_manager.set_gyro_bias(req.x, req.y, req.z)
+
+
+@app.post("/api/calibration/accel", tags=["Calibration"])
+def set_accel_calibration(req: CalibrationVectorRequest):
+    """Set accelerometer bias offsets in m/s^2."""
+    return imu_manager.set_accel_bias(req.x, req.y, req.z)
+
+
+@app.post("/api/calibration/mag", tags=["Calibration"])
+def set_mag_calibration(req: CalibrationVectorRequest):
+    """Set magnetometer hard-iron offsets in uT."""
+    return imu_manager.set_mag_offset(req.x, req.y, req.z)
+
+
+@app.post("/api/calibration/reset", tags=["Calibration"])
+def reset_calibration():
+    """Reset all IMU calibration offsets and level tare."""
+    return imu_manager.reset_calibration()
+
+
+@app.get("/api/serial/status", tags=["Serial"])
+def get_serial_status():
+    """Return current serial / telemetry radio link status."""
+    return imu_manager.get_status()
+
+
 @app.get("/api/serial/ports", tags=["Serial"])
 def list_serial_ports():
     """List available serial COM ports."""
@@ -165,8 +207,17 @@ def list_serial_ports():
 
 @app.post("/api/serial/connect", tags=["Serial"])
 def connect_serial(req: SerialConnectRequest):
-    """Connect (or reconnect) to a specific serial COM port."""
-    return imu_manager.connect(port=req.port, baudrate=req.baudrate)
+    """Connect to the ARIES board over USB and validate NIDAR firmware + heartbeat."""
+    status = imu_manager.connect(port=req.port, baudrate=req.baudrate)
+    if not status.get("connected") or not status.get("firmware_valid") or not status.get("heartbeat_ok"):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "detail": status.get("error") or "ARIES firmware heartbeat validation failed.",
+                "status": status,
+            },
+        )
+    return status
 
 
 @app.post("/api/serial/disconnect", tags=["Serial"])
