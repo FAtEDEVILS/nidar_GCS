@@ -14,8 +14,12 @@ import threading
 import time
 from typing import Dict, List, Optional, Tuple
 
-import serial
-import serial.tools.list_ports
+try:
+    import serial
+    import serial.tools.list_ports as serial_list_ports
+except ImportError:  # pragma: no cover - allow simulated mode without pyserial
+    serial = None
+    serial_list_ports = None
 
 
 def _rot_matrix_from_euler(roll_deg: float, pitch_deg: float, yaw_deg: float) -> List[List[float]]:
@@ -78,6 +82,13 @@ class SerialIMUManager:
         r"\s*,\s*([-+]?\d*\.?\d+)\s*,\s*([-+]?\d*\.?\d+)\s*,\s*([-+]?\d*\.?\d+)"
         r"\s*,\s*([-+]?\d*\.?\d+)\s*,\s*([-+]?\d*\.?\d+)\s*,\s*([-+]?\d*\.?\d+)"
     )
+    _HB_RE = re.compile(
+        r"HB:\s*(\d+)\s*,\s*(\d+)\s*,\s*([^,\s]+)\s*,\s*([^,\s]+)(?:\s*,\s*([01]{3}))?"
+    )
+    _FW_RE = re.compile(r"NIDAR_FW:\s*([^,\s]+)\s*,\s*([^,\s]+)")
+
+    HEARTBEAT_TIMEOUT_SEC = 4.5
+    HANDSHAKE_TIMEOUT_SEC = 3.5
 
     def __init__(self, default_port: Optional[str] = None, baudrate: int = 115200):
         self._lock = threading.Lock()
@@ -87,10 +98,19 @@ class SerialIMUManager:
         self._baudrate = baudrate
         self._preferred_port = default_port or self._auto_detect_port()
         self._active_port: Optional[str] = None
-        self._serial: Optional[serial.Serial] = None
+        self._serial: Optional[object] = None
 
         self._connected = False
+        self._link_enabled = False
         self._last_error: Optional[str] = None
+        self._firmware_valid = False
+        self._heartbeat_ok = False
+        self._board_id: Optional[str] = None
+        self._firmware_version: Optional[str] = None
+        self._sensor_flags: Optional[str] = None
+        self._heartbeat_seq = 0
+        self._heartbeat_count = 0
+        self._last_heartbeat_ts = 0.0
         self._stream_format = "none"
         self._packet_count = 0
         self._last_packet_ts = 0.0
@@ -115,10 +135,17 @@ class SerialIMUManager:
         # Optional 3D tare rotation matrix (R_zero^T)
         self._tare_inv: Optional[List[List[float]]] = None
 
+        # Sensor calibration biases/offsets
+        self._gyro_bias: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self._accel_bias: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self._mag_offset: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+
     @staticmethod
     def list_ports() -> List[Dict[str, str]]:
+        if serial_list_ports is None:
+            return []
         ports = []
-        for p in serial.tools.list_ports.comports():
+        for p in serial_list_ports.comports():
             ports.append({
                 "device": p.device,
                 "description": p.description or p.device,
@@ -127,16 +154,21 @@ class SerialIMUManager:
 
     @staticmethod
     def _auto_detect_port() -> Optional[str]:
-        ports = list(serial.tools.list_ports.comports())
+        if serial_list_ports is None:
+            return None
+        ports = list(serial_list_ports.comports())
         # Prefer CP210x / USB UART (Aries v3 uses Silicon Labs CP210x)
+        usb_keywords = ("cp210", "slab", "uart", "usb", "ftdi", "ch340", "ttyusb", "ttyacm", "usbmodem", "usbserial")
         for p in ports:
-            desc = (p.description or "").lower()
-            if "cp210" in desc or "uart" in desc or "usb" in desc:
+            hay = f"{p.device} {p.description or ''}".lower()
+            if any(k in hay for k in usb_keywords):
                 return p.device
+        # On Windows, fall back to non-COM1 hardware COM ports (skipping Bluetooth/virtual macOS ports)
         for p in ports:
-            if p.device != "COM1":
+            dev = p.device.lower()
+            if dev.startswith("com") and p.device != "COM1":
                 return p.device
-        return ports[0].device if ports else None
+        return None
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -151,20 +183,134 @@ class SerialIMUManager:
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=2.0)
 
-    def connect(self, port: Optional[str] = None, baudrate: int = 115200) -> Dict:
+    def _reset_link_state(self, error: Optional[str] = None) -> None:
+        self._link_enabled = False
+        self._connected = False
+        self._active_port = None
+        self._firmware_valid = False
+        self._heartbeat_ok = False
+        self._board_id = None
+        self._firmware_version = None
+        self._sensor_flags = None
+        self._heartbeat_seq = 0
+        self._last_heartbeat_ts = 0.0
+        self._stream_format = "none"
+        self._hz = 0.0
+        self._filter_initialized = False
+        self._last_error = error
+
+    def connect(
+        self,
+        port: Optional[str] = None,
+        baudrate: int = 115200,
+        timeout_sec: Optional[float] = None,
+    ) -> Dict:
+        """Open USB serial port and validate NIDAR firmware + heartbeat before accepting link."""
         with self._lock:
-            self._preferred_port = port or self._auto_detect_port()
+            self._reset_link_state(error=None)
+            target_port = port or self._preferred_port or self._auto_detect_port()
+            self._preferred_port = target_port
             self._baudrate = baudrate
-            self._last_error = None
-            self._filter_initialized = False
         self._close_serial()
+
+        if serial is None:
+            with self._lock:
+                self._reset_link_state(
+                    "pyserial is not installed; cannot validate ARIES board over USB"
+                )
+            return self.get_status()
+
+        if not target_port:
+            with self._lock:
+                self._reset_link_state(
+                    "No ARIES USB serial port detected. Connect the board over USB and try again."
+                )
+            return self.get_status()
+
+        try:
+            ser = serial.Serial(target_port, baudrate, timeout=0.2)
+        except Exception as exc:
+            with self._lock:
+                self._reset_link_state(f"Failed to open USB port {target_port}: {exc}")
+            return self.get_status()
+
+        wait_sec = self.HANDSHAKE_TIMEOUT_SEC if timeout_sec is None else timeout_sec
+        deadline = time.time() + wait_sec
+        saw_other_data = False
+        ping_sent_second = False
+
+        try:
+            if hasattr(ser, "reset_input_buffer"):
+                ser.reset_input_buffer()
+        except Exception:
+            pass
+
+        def _send_ping() -> None:
+            try:
+                ser.write(b"PING\n")
+                if hasattr(ser, "flush"):
+                    ser.flush()
+            except Exception:
+                pass
+
+        _send_ping()
+        start_ts = time.time()
+
+        try:
+            while not self._stop_event.is_set() and time.time() < deadline:
+                if not ping_sent_second and (time.time() - start_ts) >= 2.1:
+                    ping_sent_second = True
+                    _send_ping()
+
+                raw = ser.readline()
+                if not raw:
+                    continue
+                line = raw.decode(errors="ignore").strip()
+                if not line:
+                    continue
+
+                if self._process_line(line):
+                    with self._lock:
+                        self._serial = ser
+                        self._link_enabled = True
+                        self._connected = True
+                        self._active_port = target_port
+                        self._preferred_port = target_port
+                        self._firmware_valid = True
+                        self._heartbeat_ok = True
+                        self._last_error = None
+                        self._hz_window_start = time.time()
+                        self._hz_window_count = 0
+                    return self.get_status()
+                saw_other_data = True
+        except Exception as exc:
+            try:
+                ser.close()
+            except Exception:
+                pass
+            with self._lock:
+                self._reset_link_state(f"USB communication error on {target_port}: {exc}")
+            return self.get_status()
+
+        try:
+            ser.close()
+        except Exception:
+            pass
+
+        msg = (
+            f"Firmware validation failed on {target_port}: USB device responded but did not "
+            f"produce a NIDAR heartbeat (HB:...). Flash NIDAR firmware onto the ARIES board."
+            if saw_other_data
+            else f"Firmware validation failed on {target_port}: no NIDAR heartbeat received "
+            f"within {wait_sec:.1f}s. Ensure NIDAR firmware is flashed onto the ARIES board."
+        )
+        with self._lock:
+            self._reset_link_state(msg)
         return self.get_status()
 
     def disconnect(self) -> Dict:
         with self._lock:
-            self._preferred_port = None
-            self._connected = False
-            self._active_port = None
+            self._reset_link_state(error=None)
         self._close_serial()
         return self.get_status()
 
@@ -181,6 +327,43 @@ class SerialIMUManager:
             self._tare_inv = None
         return {"zeroed": False}
 
+    def set_gyro_bias(self, bx: float, by: float, bz: float) -> Dict:
+        """Store gyroscope zero-rate bias offsets in deg/s."""
+        with self._lock:
+            self._gyro_bias = (round(bx, 4), round(by, 4), round(bz, 4))
+        return self.get_calibration()
+
+    def set_accel_bias(self, bx: float, by: float, bz: float) -> Dict:
+        """Store accelerometer bias offsets in m/s^2."""
+        with self._lock:
+            self._accel_bias = (round(bx, 4), round(by, 4), round(bz, 4))
+        return self.get_calibration()
+
+    def set_mag_offset(self, ox: float, oy: float, oz: float) -> Dict:
+        """Store magnetometer hard-iron offsets in uT."""
+        with self._lock:
+            self._mag_offset = (round(ox, 4), round(oy, 4), round(oz, 4))
+        return self.get_calibration()
+
+    def reset_calibration(self) -> Dict:
+        """Clear all IMU calibration offsets and level tare."""
+        with self._lock:
+            self._tare_inv = None
+            self._gyro_bias = (0.0, 0.0, 0.0)
+            self._accel_bias = (0.0, 0.0, 0.0)
+            self._mag_offset = (0.0, 0.0, 0.0)
+        return self.get_calibration()
+
+    def get_calibration(self) -> Dict:
+        """Return current calibration offsets and tare state."""
+        with self._lock:
+            return {
+                "zeroed": self._tare_inv is not None,
+                "gyro_bias": list(self._gyro_bias),
+                "accel_bias": list(self._accel_bias),
+                "mag_offset": list(self._mag_offset),
+            }
+
     def _close_serial(self) -> None:
         ser = self._serial
         self._serial = None
@@ -191,59 +374,86 @@ class SerialIMUManager:
                 pass
 
     def _run(self) -> None:
+        if serial is None:
+            with self._lock:
+                self._connected = False
+                self._active_port = None
+                self._last_error = "pyserial is not installed; cannot validate ARIES board over USB"
+            return
+
         while not self._stop_event.is_set():
             with self._lock:
-                port = self._preferred_port or self._auto_detect_port()
-                baud = self._baudrate
+                enabled = self._link_enabled
+                ser = self._serial
+                last_hb = self._last_heartbeat_ts
 
-            if not port:
-                with self._lock:
-                    self._connected = False
-                    self._active_port = None
-                    self._last_error = "No serial port detected"
-                time.sleep(1.5)
+            if not enabled or ser is None:
+                time.sleep(0.2)
                 continue
 
             try:
-                ser = serial.Serial(port, baud, timeout=1.0)
-                self._serial = ser
-                with self._lock:
-                    self._connected = True
-                    self._active_port = port
-                    self._preferred_port = port
-                    self._last_error = None
-                    self._hz_window_start = time.time()
-                    self._hz_window_count = 0
+                raw = ser.readline()
+                now = time.time()
+                if not raw:
+                    with self._lock:
+                        hb_age = now - self._last_heartbeat_ts if self._last_heartbeat_ts else 0.0
+                        still_enabled = self._link_enabled and self._serial is ser
+                    if still_enabled and hb_age > self.HEARTBEAT_TIMEOUT_SEC:
+                        self._close_serial()
+                        with self._lock:
+                            self._reset_link_state(
+                                f"Heartbeat lost from ARIES board (no HB for {hb_age:.1f}s)"
+                            )
+                    continue
 
-                while not self._stop_event.is_set() and self._serial is ser:
-                    raw = ser.readline()
-                    if not raw:
-                        continue
-                    line = raw.decode(errors="ignore").strip()
-                    if line:
-                        self._process_line(line)
+                line = raw.decode(errors="ignore").strip()
+                if line:
+                    self._process_line(line)
 
             except Exception as exc:
                 with self._lock:
-                    self._connected = False
-                    self._active_port = None
-                    self._last_error = str(exc)
+                    was_enabled = self._link_enabled
+                    if was_enabled:
+                        self._reset_link_state(f"USB link disconnected: {exc}")
                 self._close_serial()
-                time.sleep(1.5)
+                time.sleep(0.25)
 
-    def _process_line(self, line: str) -> None:
+    def _process_line(self, line: str) -> bool:
+        """Parse incoming serial line. Returns True when a valid HB heartbeat packet is handled."""
         now = time.time()
+
+        fw_match = self._FW_RE.search(line)
+        if fw_match:
+            board_id, fw_ver = fw_match.groups()
+            with self._lock:
+                self._board_id = board_id
+                self._firmware_version = fw_ver
+
+        hb_match = self._HB_RE.search(line)
+        if hb_match:
+            seq_s, _uptime_s, board_id, fw_ver, flags = hb_match.groups()
+            with self._lock:
+                self._heartbeat_seq = int(seq_s)
+                self._heartbeat_count += 1
+                self._last_heartbeat_ts = now
+                self._board_id = board_id
+                self._firmware_version = fw_ver
+                self._sensor_flags = flags
+                self._firmware_valid = True
+                self._heartbeat_ok = True
+            return True
 
         imu_match = self._IMU_RE.search(line)
         if imu_match:
             ax, ay, az, gx, gy, gz, mx, my, mz = (float(v) for v in imu_match.groups())
             self._update_9dof(ax, ay, az, gx, gy, gz, mx, my, mz, now)
-            return
+            return False
 
         acc_match = self._ACC_RE.search(line)
         if acc_match:
             ax, ay, az = (float(v) for v in acc_match.groups())
             self._update_accel_only(ax, ay, az, now)
+        return False
 
     def _update_hz(self, now: float, fmt: str) -> None:
         self._stream_format = fmt
@@ -257,6 +467,12 @@ class SerialIMUManager:
             self._hz_window_count = 0
 
     def _update_accel_only(self, ax: float, ay: float, az: float, now: float) -> None:
+        with self._lock:
+            abx, aby, abz = self._accel_bias
+        ax -= abx
+        ay -= aby
+        az -= abz
+
         # Aerospace roll/pitch from gravity vector
         acc_roll = math.degrees(math.atan2(ay, az))
         acc_pitch = math.degrees(math.atan2(-ax, math.sqrt(ay * ay + az * az)))
@@ -287,10 +503,22 @@ class SerialIMUManager:
         mx: float, my: float, mz: float,
         now: float,
     ) -> None:
+        with self._lock:
+            abx, aby, abz = self._accel_bias
+            gbx, gby, gbz = self._gyro_bias
+            mox, moy, moz = self._mag_offset
+
+        ax -= abx
+        ay -= aby
+        az -= abz
+        mx -= mox
+        my -= moy
+        mz -= moz
+
         # Gyro rates from Adafruit_L3GD20_U are in rad/s -> convert to deg/s
-        gx_dps = math.degrees(gx)
-        gy_dps = math.degrees(gy)
-        gz_dps = math.degrees(gz)
+        gx_dps = math.degrees(gx) - gbx
+        gy_dps = math.degrees(gy) - gby
+        gz_dps = math.degrees(gz) - gbz
 
         acc_norm = math.sqrt(ax * ax + ay * ay + az * az)
         acc_roll = math.degrees(math.atan2(ay, az)) if acc_norm > 0.1 else self._raw_roll
@@ -371,6 +599,9 @@ class SerialIMUManager:
                 "accel_x": round(self._accel[0], 4),
                 "accel_y": round(self._accel[1], 4),
                 "accel_z": round(self._accel[2], 4),
+                "mag_x": round(self._mag[0], 3),
+                "mag_y": round(self._mag[1], 3),
+                "mag_z": round(self._mag[2], 3),
                 "timestamp": round(self._last_packet_ts or time.time(), 3),
                 "source": "serial",
                 "format": self._stream_format,
@@ -379,9 +610,20 @@ class SerialIMUManager:
 
     def get_status(self) -> Dict:
         with self._lock:
-            age = round(time.time() - self._last_packet_ts, 2) if self._last_packet_ts else None
+            now = time.time()
+            age = round(now - self._last_packet_ts, 2) if self._last_packet_ts else None
+            hb_age = round(now - self._last_heartbeat_ts, 2) if self._last_heartbeat_ts else None
             return {
                 "connected": self._connected,
+                "link_enabled": self._link_enabled,
+                "firmware_valid": self._firmware_valid,
+                "heartbeat_ok": self._heartbeat_ok,
+                "board_id": self._board_id,
+                "firmware_version": self._firmware_version,
+                "sensor_flags": self._sensor_flags,
+                "heartbeat_seq": self._heartbeat_seq,
+                "heartbeat_count": self._heartbeat_count,
+                "last_heartbeat_age": hb_age,
                 "port": self._active_port,
                 "preferred_port": self._preferred_port,
                 "baudrate": self._baudrate,

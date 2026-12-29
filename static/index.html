@@ -42,38 +42,291 @@
       flex-shrink: 0;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 0 16px;
+      padding: 0 14px;
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
     .logo {
       display: flex; align-items: center;
       font-size: 16px; font-weight: 800; letter-spacing: .1em;
       color: #ffffff; white-space: nowrap;
+      user-select: none;
     }
-    .status-bar { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
-    .pill {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-      padding: 3px 10px; display: flex; gap: 5px; align-items: center; font-size: 11.5px;
+    .sidebar-toggle {
+      width: 30px; height: 30px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s ease;
+      flex-shrink: 0;
+    }
+    .sidebar-toggle:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.08);
+    }
+    .sidebar-toggle.active {
+      color: var(--accent);
+      border-color: rgba(88, 166, 255, 0.45);
+      background: rgba(88, 166, 255, 0.12);
+    }
+    .sidebar-toggle svg { width: 16px; height: 16px; display: block; }
+
+    .topbar-link {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-select {
+      height: 30px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      outline: none;
+      cursor: pointer;
+    }
+    .top-select:focus, .top-select:hover { border-color: var(--accent); }
+    .top-select.port { max-width: 150px; }
+    .top-refresh {
+      width: 28px; height: 30px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .top-refresh:hover { color: var(--text); border-color: var(--accent); }
+    .top-refresh svg { width: 14px; height: 14px; }
+    .link-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(63, 185, 80, 0.55);
+      background: rgba(63, 185, 80, 0.14);
+      color: var(--accent2);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all .15s ease;
       white-space: nowrap;
     }
-    .pill .lbl { color: var(--muted); }
-    .pill .val { font-weight: 700; color: var(--accent2); }
-    .pill.warn .val { color: var(--warn); }
-    .pill.bad  .val { color: var(--danger); }
-    .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--accent2);
-      animation: blink 1.4s infinite;
+    .link-btn:hover { background: rgba(63, 185, 80, 0.24); }
+    .link-btn.connected {
+      border-color: rgba(248, 81, 73, 0.6);
+      background: rgba(248, 81, 73, 0.14);
+      color: var(--danger);
     }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+    .link-btn.connected:hover { background: rgba(248, 81, 73, 0.24); }
+    .link-btn:disabled { opacity: .65; cursor: wait; }
+    .link-btn.validating {
+      border-color: rgba(210, 153, 34, 0.55);
+      background: rgba(210, 153, 34, 0.14);
+      color: var(--warn);
+    }
+    .link-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .link-error-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: rgba(248, 81, 73, 0.14);
+      border-bottom: 1px solid rgba(248, 81, 73, 0.45);
+      color: #ffd8d6;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .link-error-banner.show { display: flex; }
+    .link-error-close {
+      background: none;
+      border: 1px solid rgba(248, 81, 73, 0.45);
+      border-radius: 4px;
+      color: #ffd8d6;
+      font-size: 11px;
+      padding: 2px 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .link-error-close:hover { background: rgba(248, 81, 73, 0.25); }
+    .link-status-pill {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .link-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .link-status-pill.live { color: var(--accent2); border-color: rgba(63, 185, 80, .35); }
+    .link-status-pill.live .link-dot { background: var(--accent2); box-shadow: 0 0 6px rgba(63, 185, 80, .7); }
+    .link-status-pill.searching { color: var(--warn); border-color: rgba(210, 153, 34, .35); }
+    .link-status-pill.searching .link-dot { background: var(--warn); }
+    .link-status-pill.cut { color: var(--danger); border-color: rgba(248, 81, 73, .35); }
+    .link-status-pill.cut .link-dot { background: var(--danger); }
 
-    /* ─── Main 2-column ─── */
+    /* ─── App Shell (Navigation Sidebar + Workspace) ─── */
+    .app-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width .2s cubic-bezier(.4, 0, .2, 1), border-color .2s ease;
+      z-index: 30;
+    }
+    .nav-sidebar.collapsed {
+      width: 0;
+      border-right-color: transparent;
+    }
+    .nav-sidebar-inner {
+      width: 224px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 10px;
+      gap: 14px;
+    }
+    .nav-sidebar-inner::-webkit-scrollbar { width: 3px; }
+    .nav-sidebar-inner::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      padding: 0 8px 6px;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all .14s ease;
+      text-decoration: none;
+    }
+    .nav-item svg {
+      width: 16px; height: 16px; flex-shrink: 0;
+    }
+    .nav-item:hover {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    .nav-item.active {
+      color: #ffffff;
+      background: rgba(88, 166, 255, 0.14);
+      border-color: rgba(88, 166, 255, 0.45);
+    }
+    .nav-item.active svg {
+      color: var(--accent);
+    }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .nav-badge.ok { color: var(--accent2); border-color: rgba(63, 185, 80, .35); }
+    .nav-badge.warn { color: var(--warn); border-color: rgba(210, 153, 34, .35); }
+
+    .nav-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .page-view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .page-view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── Main 2-column (Flight View) ─── */
     .main {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 460px 1fr;
       grid-template-rows: 100%;
     }
 
@@ -139,12 +392,6 @@
     }
     .tbtn.active { color: var(--accent); border-bottom-color: var(--accent); }
     .tbtn:hover:not(.active) { color: var(--text); }
-    .style-btn {
-      margin-left: auto; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 5px; color: var(--text); font-size: 11px; padding: 3px 10px;
-      cursor: pointer; display: flex; align-items: center; gap: 5px;
-    }
-    .style-btn:hover { border-color: var(--accent); color: var(--accent); }
 
     .map-wrapper {
       flex: 1;
@@ -196,77 +443,500 @@
     }
     .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
     .hud-btn.active { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ─── Secondary Pages (Calibration, Telemetry, Serial) ─── */
+    .page-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px 24px 28px;
+      background: var(--bg);
+    }
+    .page-scroll::-webkit-scrollbar { width: 5px; }
+    .page-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .page-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: .02em;
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag.ok { color: var(--accent2); border-color: rgba(63, 185, 80, .4); background: rgba(63, 185, 80, .08); }
+    .tag.warn { color: var(--warn); border-color: rgba(210, 153, 34, .4); background: rgba(210, 153, 34, .08); }
+    .tag.info { color: var(--accent); border-color: rgba(88, 166, 255, .4); background: rgba(88, 166, 255, .08); }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .kv-grid.two { grid-template-columns: repeat(2, 1fr); }
+    .kv-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .kv-l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kv-v { font-size: 13px; font-weight: 700; font-family: monospace; margin-top: 2px; color: var(--text); }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all .14s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary {
+      background: rgba(88, 166, 255, 0.16);
+      border-color: rgba(88, 166, 255, 0.55);
+      color: #ffffff;
+    }
+    .btn.primary:hover:not(:disabled) { background: rgba(88, 166, 255, 0.28); }
+    .btn.success {
+      background: rgba(63, 185, 80, 0.16);
+      border-color: rgba(63, 185, 80, 0.55);
+      color: var(--accent2);
+    }
+    .btn.danger {
+      background: rgba(248, 81, 73, 0.12);
+      border-color: rgba(248, 81, 73, 0.45);
+      color: var(--danger);
+    }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .1s linear;
+    }
+
+    /* Spirit level widget on Calibration page */
+    .level-stage {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .bubble-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #161b22 0%, #090b0f 100%);
+      border: 1px solid var(--border);
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .bubble-ring::before, .bubble-ring::after {
+      content: '';
+      position: absolute;
+      background: rgba(255,255,255,0.12);
+    }
+    .bubble-ring::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+    .bubble-ring::after  { top: 50%; left: 0; right: 0; height: 1px; }
+    .bubble-target {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 24px; height: 24px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px dashed rgba(88, 166, 255, 0.55);
+    }
+    .bubble-dot {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 14px; height: 14px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 10px rgba(63, 185, 80, .6);
+      transition: transform .06s linear, background .15s ease;
+    }
+
+    .pose-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pose-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all .12s ease;
+    }
+    .pose-chip:hover { border-color: var(--accent); color: var(--text); }
+    .pose-chip.done {
+      border-color: rgba(63, 185, 80, .5);
+      background: rgba(63, 185, 80, .1);
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .nav-sidebar {
+        position: absolute;
+        top: 0; bottom: 0; left: 0;
+        box-shadow: 8px 0 24px rgba(0, 0, 0, .6);
+      }
+      .main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .sidebar { max-height: 44vh; border-right: none; border-bottom: 1px solid var(--border); }
+    }
   </style>
 </head>
 <body>
 
 <!-- ══ HEADER ══ -->
 <header>
-  <div class="logo">NIDAR</div>
-  <div class="status-bar">
-    <div class="pill"><div class="live-dot"></div><span class="lbl">Mode</span><span class="val" id="h-mode">--</span></div>
-    <div class="pill" id="p-imu"><span class="lbl">IMU</span><span class="val" id="h-imu">--</span></div>
-    <div class="pill" id="p-batt"><span class="lbl">Batt</span><span class="val" id="h-batt">--%</span></div>
-    <div class="pill"><span class="lbl">RSSI</span><span class="val" id="h-rssi">--</span></div>
-    <div class="pill"><span class="lbl">Sats</span><span class="val" id="h-sats">--</span></div>
-    <div class="pill"><span class="lbl">Alt</span><span class="val" id="h-alt">--</span><span style="color:var(--muted);font-size:9px">m</span></div>
-    <div class="pill"><span class="lbl">Spd</span><span class="val" id="h-spd">--</span><span style="color:var(--muted);font-size:9px">m/s</span></div>
-    <div class="pill"><span class="lbl">Up</span><span class="val" id="h-up">--</span></div>
+  <div class="brand-group">
+    <button
+      class="sidebar-toggle active"
+      id="sidebar-toggle"
+      type="button"
+      onclick="toggleAppSidebar()"
+      title="Close sidebar (Ctrl+B)"
+      aria-label="Toggle navigation sidebar"
+      aria-expanded="true"
+      aria-controls="nav-sidebar"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <line x1="9" y1="4" x2="9" y2="20"/>
+        <line x1="13" y1="9" x2="17" y2="9"/>
+        <line x1="13" y1="13" x2="17" y2="13"/>
+      </svg>
+    </button>
+    <div class="logo">NIDAR</div>
+  </div>
+  <div class="topbar-link">
+    <div class="link-status-pill" id="top-link-pill" title="Telemetry radio / serial link state">
+      <span class="link-dot"></span>
+      <span id="top-link-state">Idle</span>
+    </div>
+    <select class="top-select port" id="top-port" title="Serial / Telemetry Radio COM Port" onfocus="refreshSerialPorts()">
+      <option value="">Auto</option>
+    </select>
+    <button class="top-refresh" type="button" onclick="refreshSerialPorts()" title="Scan COM ports" aria-label="Scan COM ports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <select class="top-select" id="top-baud" title="Baudrate">
+      <option value="115200" selected>115200</option>
+      <option value="57600">57600</option>
+      <option value="9600">9600</option>
+      <option value="230400">230400</option>
+      <option value="460800">460800</option>
+    </select>
+    <button class="link-btn" id="btn-top-link" type="button" onclick="toggleTopLink()" title="Connect telemetry radio / serial link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22v-5"/>
+        <path d="M9 8V2"/>
+        <path d="M15 8V2"/>
+        <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>
+      </svg>
+      <span id="top-link-lbl">Connect</span>
+    </button>
   </div>
 </header>
 
-<!-- ══ MAIN ══ -->
-<div class="main">
+<div class="link-error-banner" id="link-error-banner" role="alert">
+  <span id="link-error-text"></span>
+  <button class="link-error-close" type="button" onclick="hideLinkError()">Dismiss</button>
+</div>
 
-  <!-- Left sidebar -->
-  <div class="sidebar">
+<!-- ══ APP BODY ══ -->
+<div class="app-body">
 
-    <!-- 2D Rectangular Mission Planner HUD -->
-    <div class="section">
-      <div class="hud-header">
-        <div class="sec-title">Attitude / HUD</div>
-        <button class="hud-btn" id="btn-level" onclick="toggleLevel()" title="Zero current board tilt as level">Level</button>
+  <!-- Collapsible Navigation Sidebar -->
+  <aside class="nav-sidebar" id="nav-sidebar" aria-label="Primary Navigation">
+    <div class="nav-sidebar-inner">
+      <div>
+        <div class="nav-group-label">Pages</div>
+        <div class="nav-list">
+          <button class="nav-item active" data-page="flight" onclick="navigateTo('flight')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <span>Flight Map</span>
+          </button>
+          <button class="nav-item" data-page="calibration" onclick="navigateTo('calibration')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <span>Calibration</span>
+            <span class="nav-badge" id="nav-cal-badge">RAW</span>
+          </button>
+        </div>
       </div>
-      <div id="hud-wrap">
-        <canvas id="hud-canvas"></canvas>
-      </div>
-    </div>
 
-    <!-- GPS -->
-    <div class="section">
-      <div class="sec-title">GPS</div>
-      <div class="gps-grid">
-        <div class="gi"><div class="gi-l">Latitude</div><div class="gi-v" id="gps-lat">--</div></div>
-        <div class="gi"><div class="gi-l">Longitude</div><div class="gi-v" id="gps-lon">--</div></div>
-        <div class="gi"><div class="gi-l">Altitude</div><div class="gi-v" id="gps-alt">--</div></div>
-        <div class="gi"><div class="gi-l">Ground Speed</div><div class="gi-v" id="gps-spd">--</div></div>
-        <div class="gi"><div class="gi-l">Heading</div><div class="gi-v" id="gps-hdg">--</div></div>
-        <div class="gi"><div class="gi-l">Fix Type</div><div class="gi-v" id="gps-fix" style="color:var(--accent2)">--</div></div>
-        <div class="gi"><div class="gi-l">Satellites</div><div class="gi-v" id="gps-sats">--</div></div>
-        <div class="gi"><div class="gi-l">HDOP</div><div class="gi-v" id="gps-hdop">--</div></div>
-      </div>
-    </div>
-
-  </div><!-- /sidebar -->
-
-  <!-- Map column -->
-  <div class="map-col">
-    <div class="map-tabs">
-      <button class="tbtn active">Flight Map</button>
-      <button class="tbtn" onclick="clearTrail()">Clear Trail</button>
-      <button class="tbtn" onclick="centerDrone()">Center</button>
-      <div class="style-btn" onclick="cycleStyle()">Style: <span id="style-lbl">Dark</span></div>
-    </div>
-    <div class="map-wrapper">
-      <div id="map"></div>
-      <div id="map-error">
-        <div style="font-size:15px;font-weight:700;color:var(--text)">Map failed to load</div>
-        <div class="err-code" id="map-err-msg"></div>
+      <div class="nav-footer">
+        <div class="nav-group-label">Quick Features</div>
+        <button class="nav-item" id="nav-btn-level" onclick="toggleLevel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M12 6v12"/><circle cx="12" cy="12" r="4"/></svg>
+          <span id="nav-level-lbl">Level Horizon</span>
+        </button>
+        <button class="nav-item" onclick="navigateTo('flight'); centerDrone();">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <span>Center Vehicle</span>
+        </button>
+        <a class="nav-item" href="/docs" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>API Docs</span>
+        </a>
       </div>
     </div>
-  </div>
+  </aside>
 
-</div><!-- /main -->
+  <!-- Workspace Pages -->
+  <div class="workspace">
+
+    <!-- PAGE 1: FLIGHT MAP -->
+    <section class="page-view active" id="page-flight">
+      <div class="main">
+
+        <!-- Left telemetry panel -->
+        <div class="sidebar">
+
+          <!-- 2D Rectangular Mission Planner HUD -->
+          <div class="section">
+            <div class="hud-header">
+              <div class="sec-title">Attitude / HUD</div>
+              <button class="hud-btn" id="btn-level" onclick="toggleLevel()" title="Zero current board tilt as level">Level</button>
+            </div>
+            <div id="hud-wrap">
+              <canvas id="hud-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- GPS -->
+          <div class="section">
+            <div class="sec-title">GPS</div>
+            <div class="gps-grid">
+              <div class="gi"><div class="gi-l">Altitude</div><div class="gi-v" id="gps-alt">--</div></div>
+              <div class="gi"><div class="gi-l">Ground Speed</div><div class="gi-v" id="gps-spd">--</div></div>
+              <div class="gi"><div class="gi-l">Heading</div><div class="gi-v" id="gps-hdg">--</div></div>
+              <div class="gi"><div class="gi-l">Fix Type</div><div class="gi-v" id="gps-fix" style="color:var(--accent2)">--</div></div>
+              <div class="gi"><div class="gi-l">Satellites</div><div class="gi-v" id="gps-sats">--</div></div>
+              <div class="gi"><div class="gi-l">HDOP</div><div class="gi-v" id="gps-hdop">--</div></div>
+            </div>
+          </div>
+
+        </div><!-- /sidebar -->
+
+        <!-- Map column -->
+        <div class="map-col">
+          <div class="map-tabs">
+            <button class="tbtn active">Flight Map</button>
+            <button class="tbtn" onclick="clearTrail()">Clear Trail</button>
+            <button class="tbtn" onclick="centerDrone()">Center</button>
+          </div>
+          <div class="map-wrapper">
+            <div id="map"></div>
+            <div id="map-error">
+              <div style="font-size:15px;font-weight:700;color:var(--text)">Map failed to load</div>
+              <div class="err-code" id="map-err-msg"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /main -->
+    </section>
+
+    <!-- PAGE 2: CALIBRATION -->
+    <section class="page-view" id="page-calibration">
+      <div class="page-scroll">
+        <div class="page-head">
+          <div>
+            <div class="page-title">Sensor Calibration</div>
+            <div class="page-sub">Calibrate level horizon, gyroscope drift, accelerometer offsets, and magnetometer heading.</div>
+          </div>
+          <div class="btn-row">
+            <span class="tag info" id="cal-source-tag">Source: --</span>
+            <button class="btn danger" onclick="resetAllCalibration()">Reset All Calibration</button>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <!-- Level Horizon -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">1. Level Horizon (3D Tare)</div>
+              <span class="tag" id="cal-level-tag">Raw</span>
+            </div>
+            <p class="card-desc">Place the vehicle on a flat surface and calibrate to zero out mounting roll and pitch offsets.</p>
+            <div class="level-stage">
+              <div class="bubble-ring">
+                <div class="bubble-target"></div>
+                <div class="bubble-dot" id="cal-bubble"></div>
+              </div>
+              <div class="kv-grid" style="flex:1">
+                <div class="kv-box"><div class="kv-l">Roll</div><div class="kv-v" id="cal-roll">0.00°</div></div>
+                <div class="kv-box"><div class="kv-l">Pitch</div><div class="kv-v" id="cal-pitch">0.00°</div></div>
+                <div class="kv-box"><div class="kv-l">Yaw</div><div class="kv-v" id="cal-yaw">0.00°</div></div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="cal-btn-level" onclick="calibrateLevel(true)">Calibrate Level</button>
+              <button class="btn" onclick="calibrateLevel(false)">Clear Tare</button>
+            </div>
+          </div>
+
+          <!-- Gyroscope Bias -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">2. Gyroscope Bias Calibration</div>
+              <span class="tag" id="cal-gyro-tag">Idle</span>
+            </div>
+            <p class="card-desc">Keep the board completely stationary for 2 seconds to measure and remove zero-rate gyro drift.</p>
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-l">Roll Rate</div><div class="kv-v" id="cal-gx">0.00 °/s</div></div>
+              <div class="kv-box"><div class="kv-l">Pitch Rate</div><div class="kv-v" id="cal-gy">0.00 °/s</div></div>
+              <div class="kv-box"><div class="kv-l">Yaw Rate</div><div class="kv-v" id="cal-gz">0.00 °/s</div></div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="cal-gyro-prog"></div></div>
+            <div class="kv-box">
+              <div class="kv-l">Stored Gyro Bias (deg/s)</div>
+              <div class="kv-v" id="cal-gyro-bias">0.000, 0.000, 0.000</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btn-cal-gyro" onclick="runGyroCalibration()">Start Gyro Calibration</button>
+              <button class="btn" onclick="clearGyroBias()">Clear Bias</button>
+            </div>
+          </div>
+
+          <!-- Accelerometer -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">3. Accelerometer Calibration</div>
+              <span class="tag" id="cal-acc-tag">|g| Check</span>
+            </div>
+            <p class="card-desc">Verify 1g gravity norm (~9.81 m/s²) and capture flat resting bias or track 6-axis orientation checks.</p>
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-l">Accel X</div><div class="kv-v" id="cal-ax">0.000</div></div>
+              <div class="kv-box"><div class="kv-l">Accel Y</div><div class="kv-v" id="cal-ay">0.000</div></div>
+              <div class="kv-box"><div class="kv-l">Accel Z</div><div class="kv-v" id="cal-az">9.810</div></div>
+            </div>
+            <div class="kv-grid two">
+              <div class="kv-box"><div class="kv-l">Gravity Norm</div><div class="kv-v" id="cal-gnorm">9.810 m/s²</div></div>
+              <div class="kv-box"><div class="kv-l">Accel Bias</div><div class="kv-v" id="cal-acc-bias">0.00, 0.00, 0.00</div></div>
+            </div>
+            <div class="pose-grid" id="cal-pose-grid">
+              <button class="pose-chip" onclick="togglePose(this)">Level</button>
+              <button class="pose-chip" onclick="togglePose(this)">Left Side</button>
+              <button class="pose-chip" onclick="togglePose(this)">Right Side</button>
+              <button class="pose-chip" onclick="togglePose(this)">Nose Down</button>
+              <button class="pose-chip" onclick="togglePose(this)">Nose Up</button>
+              <button class="pose-chip" onclick="togglePose(this)">Inverted</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" onclick="captureFlatAccelBias()">Capture Flat Bias</button>
+              <button class="btn" onclick="clearAccelBias()">Clear Bias</button>
+            </div>
+          </div>
+
+          <!-- Magnetometer / Compass -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">4. Compass / Magnetometer</div>
+              <span class="tag" id="cal-mag-tag">Idle</span>
+            </div>
+            <p class="card-desc">Rotate the vehicle slowly through all axes while sampling to estimate hard-iron magnetometer offsets.</p>
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-l">Mag X (µT)</div><div class="kv-v" id="cal-mx">0.0</div></div>
+              <div class="kv-box"><div class="kv-l">Mag Y (µT)</div><div class="kv-v" id="cal-my">0.0</div></div>
+              <div class="kv-box"><div class="kv-l">Mag Z (µT)</div><div class="kv-v" id="cal-mz">0.0</div></div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="cal-mag-prog"></div></div>
+            <div class="kv-box">
+              <div class="kv-l">Hard-Iron Offset (µT)</div>
+              <div class="kv-v" id="cal-mag-offset">0.00, 0.00, 0.00</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btn-cal-mag" onclick="toggleMagCalibration()">Start Compass Calibration</button>
+              <button class="btn" onclick="clearMagOffset()">Clear Offset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /workspace -->
+</div><!-- /app-body -->
 
 <footer>
   <span><span class="f-dot" id="api-dot"></span><span id="api-status">Connecting…</span></span>
@@ -300,6 +970,69 @@ const smoothState = {
 
 let _droneLng = 77.5946, _droneLat = 12.9716;
 let _apiOk = false;
+let _latestData = null;
+let _activePage = 'flight';
+
+// ══════════════════════════════════════════════════
+//  SIDEBAR TOGGLE & MULTI-PAGE NAVIGATION
+// ══════════════════════════════════════════════════
+function applySidebarState(isOpen) {
+  const sidebar = document.getElementById('nav-sidebar');
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  if (!sidebar || !toggleBtn) return;
+
+  sidebar.classList.toggle('collapsed', !isOpen);
+  toggleBtn.classList.toggle('active', isOpen);
+  toggleBtn.setAttribute('aria-expanded', String(isOpen));
+  toggleBtn.title = isOpen ? 'Close sidebar (Ctrl+B)' : 'Open sidebar (Ctrl+B)';
+
+  try { localStorage.setItem('nidar.sidebarOpen', isOpen ? '1' : '0'); } catch (_) {}
+
+  // Ensure Mapbox GL resizes cleanly after the CSS width transition finishes
+  if (typeof map !== 'undefined' && map) {
+    setTimeout(() => map.resize(), 60);
+    setTimeout(() => map.resize(), 220);
+  }
+}
+
+function toggleAppSidebar(forceState) {
+  const sidebar = document.getElementById('nav-sidebar');
+  const currentlyOpen = !sidebar.classList.contains('collapsed');
+  const nextOpen = typeof forceState === 'boolean' ? forceState : !currentlyOpen;
+  applySidebarState(nextOpen);
+}
+
+function navigateTo(pageId) {
+  _activePage = pageId;
+  document.querySelectorAll('.page-view').forEach(el => {
+    el.classList.toggle('active', el.id === 'page-' + pageId);
+  });
+  document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === pageId);
+  });
+
+  if (pageId === 'flight' && typeof map !== 'undefined' && map) {
+    setTimeout(() => map.resize(), 50);
+  }
+  if (pageId === 'calibration') {
+    fetchCalibrationState();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+    e.preventDefault();
+    toggleAppSidebar();
+  }
+});
+
+// Restore saved sidebar open/closed state; always default to Flight Map page
+(function restoreLayoutState() {
+  try {
+    const savedOpen = localStorage.getItem('nidar.sidebarOpen');
+    if (savedOpen !== null) applySidebarState(savedOpen === '1');
+  } catch (_) {}
+})();
 
 function f(v, d = 2) { return (+v).toFixed(d); }
 
@@ -308,6 +1041,7 @@ function shortestAngleDiff(current, target) {
 }
 
 function updateUI(data) {
+  _latestData = data;
   const { imu, gps, status } = data;
 
   targetState.roll  = imu.roll;
@@ -321,8 +1055,6 @@ function updateUI(data) {
   // GPS panel
   _droneLng = gps.longitude;
   _droneLat = gps.latitude;
-  document.getElementById('gps-lat').textContent  = f(gps.latitude, 7);
-  document.getElementById('gps-lon').textContent  = f(gps.longitude, 7);
   document.getElementById('gps-alt').textContent  = f(gps.altitude, 1) + ' m';
   document.getElementById('gps-spd').textContent  = f(gps.speed, 2) + ' m/s';
   document.getElementById('gps-hdg').textContent  = f(gps.heading, 1) + '°';
@@ -330,39 +1062,24 @@ function updateUI(data) {
   document.getElementById('gps-sats').textContent = gps.satellites;
   document.getElementById('gps-hdop').textContent = gps.hdop;
 
-  // Header pills
-  document.getElementById('h-mode').textContent = status.mode;
+  // Topbar link & calibration badge
   const ser = status.serial || {};
-  const isLive = imu.source === 'serial';
-  const imuPill = document.getElementById('p-imu');
-  const imuVal  = document.getElementById('h-imu');
-  if (isLive) {
-    imuPill.className = 'pill';
-    imuVal.textContent = (ser.port || 'SERIAL') + (ser.hz ? ` (${ser.hz}Hz)` : '');
-  } else {
-    imuPill.className = 'pill warn';
-    imuVal.textContent = ser.connected ? (ser.port + ' (WAIT)') : 'SIMULATED';
-  }
+  updateTopLinkUI(ser);
 
   const lvlBtn = document.getElementById('btn-level');
+  const navLvlLbl = document.getElementById('nav-level-lbl');
+  const navCalBadge = document.getElementById('nav-cal-badge');
   if (imu.zeroed) {
     lvlBtn.classList.add('active');
     lvlBtn.textContent = 'Reset Level';
+    if (navLvlLbl) navLvlLbl.textContent = 'Reset Level';
+    if (navCalBadge) { navCalBadge.className = 'nav-badge ok'; navCalBadge.textContent = 'ZERO'; }
   } else {
     lvlBtn.classList.remove('active');
     lvlBtn.textContent = 'Level';
+    if (navLvlLbl) navLvlLbl.textContent = 'Level Horizon';
+    if (navCalBadge) { navCalBadge.className = 'nav-badge'; navCalBadge.textContent = 'RAW'; }
   }
-
-  document.getElementById('h-batt').textContent = status.battery_percent + '%';
-  document.getElementById('h-rssi').textContent = status.rssi + ' dBm';
-  document.getElementById('h-sats').textContent = gps.satellites;
-  document.getElementById('h-alt').textContent  = f(gps.altitude, 1);
-  document.getElementById('h-spd').textContent  = f(gps.speed, 2);
-  const up = status.uptime_seconds;
-  document.getElementById('h-up').textContent = `${Math.floor(up/60)}m ${Math.floor(up%60)}s`;
-
-  const bp = document.getElementById('p-batt');
-  bp.className = 'pill' + (status.battery_percent > 50 ? '' : status.battery_percent > 20 ? ' warn' : ' bad');
 
   // Footer
   const ts = new Date(gps.timestamp * 1000);
@@ -371,16 +1088,402 @@ function updateUI(data) {
     f(gps.latitude, 5) + ', ' + f(gps.longitude, 5) + '  |  ' + f(gps.altitude, 1) + ' m';
 
   updateMapDrone(gps.longitude, gps.latitude, gps.heading);
+  updateCalibrationPage(imu);
 }
 
 async function toggleLevel() {
   const isReset = document.getElementById('btn-level').classList.contains('active');
   try {
     await fetch(isReset ? '/api/imu/unzero' : '/api/imu/zero', { method: 'POST' });
+    if (_activePage === 'calibration') fetchCalibrationState();
   } catch (e) {
     console.warn('Level toggle failed:', e);
   }
 }
+
+// ══════════════════════════════════════════════════
+//  CALIBRATION PAGE LOGIC
+// ══════════════════════════════════════════════════
+let _gyroCalTimer = null;
+let _magCalState = { active: false, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], samples: 0 };
+
+function updateCalibrationPage(imu) {
+  if (_activePage !== 'calibration') return;
+
+  const srcTag = document.getElementById('cal-source-tag');
+  srcTag.textContent = 'Source: ' + (imu.source === 'serial' ? 'LIVE SERIAL' : 'SIMULATED');
+  srcTag.className = 'tag ' + (imu.source === 'serial' ? 'ok' : 'warn');
+
+  const lvlTag = document.getElementById('cal-level-tag');
+  lvlTag.textContent = imu.zeroed ? 'Zeroed (Tare Active)' : 'Raw';
+  lvlTag.className = 'tag ' + (imu.zeroed ? 'ok' : '');
+
+  document.getElementById('cal-roll').textContent  = f(imu.roll, 2) + '°';
+  document.getElementById('cal-pitch').textContent = f(imu.pitch, 2) + '°';
+  document.getElementById('cal-yaw').textContent   = f(imu.yaw, 2) + '°';
+
+  // Spirit level bubble clamped within ±34px inside 96px ring
+  const bx = Math.max(-34, Math.min(34, imu.roll * 1.1));
+  const by = Math.max(-34, Math.min(34, -imu.pitch * 1.1));
+  const bubble = document.getElementById('cal-bubble');
+  bubble.style.transform = `translate(calc(-50% + ${bx.toFixed(1)}px), calc(-50% + ${by.toFixed(1)}px))`;
+  bubble.style.background = (Math.abs(imu.roll) < 1.5 && Math.abs(imu.pitch) < 1.5) ? 'var(--accent2)' : 'var(--warn)';
+
+  document.getElementById('cal-gx').textContent = f(imu.roll_rate, 2) + ' °/s';
+  document.getElementById('cal-gy').textContent = f(imu.pitch_rate, 2) + ' °/s';
+  document.getElementById('cal-gz').textContent = f(imu.yaw_rate, 2) + ' °/s';
+
+  document.getElementById('cal-ax').textContent = f(imu.accel_x, 3);
+  document.getElementById('cal-ay').textContent = f(imu.accel_y, 3);
+  document.getElementById('cal-az').textContent = f(imu.accel_z, 3);
+  const gNorm = Math.hypot(imu.accel_x, imu.accel_y, imu.accel_z);
+  document.getElementById('cal-gnorm').textContent = f(gNorm, 3) + ' m/s²';
+  const accTag = document.getElementById('cal-acc-tag');
+  const gOk = Math.abs(gNorm - 9.81) < 0.35;
+  accTag.textContent = gOk ? '|g| Nominal' : '|g| Offset';
+  accTag.className = 'tag ' + (gOk ? 'ok' : 'warn');
+
+  const mx = imu.mag_x ?? 0, my = imu.mag_y ?? 0, mz = imu.mag_z ?? 0;
+  document.getElementById('cal-mx').textContent = f(mx, 1);
+  document.getElementById('cal-my').textContent = f(my, 1);
+  document.getElementById('cal-mz').textContent = f(mz, 1);
+
+  if (_magCalState.active) {
+    const vals = [mx, my, mz];
+    for (let i = 0; i < 3; i++) {
+      if (vals[i] < _magCalState.min[i]) _magCalState.min[i] = vals[i];
+      if (vals[i] > _magCalState.max[i]) _magCalState.max[i] = vals[i];
+    }
+    _magCalState.samples++;
+    const pct = Math.min(100, (_magCalState.samples / 120) * 100);
+    document.getElementById('cal-mag-prog').style.width = pct.toFixed(0) + '%';
+    const ox = (_magCalState.min[0] + _magCalState.max[0]) / 2;
+    const oy = (_magCalState.min[1] + _magCalState.max[1]) / 2;
+    const oz = (_magCalState.min[2] + _magCalState.max[2]) / 2;
+    document.getElementById('cal-mag-offset').textContent = `${f(ox, 2)}, ${f(oy, 2)}, ${f(oz, 2)}`;
+  }
+}
+
+async function fetchCalibrationState() {
+  try {
+    const res = await fetch('/api/calibration', { cache: 'no-store' });
+    if (!res.ok) return;
+    const cal = await res.json();
+    document.getElementById('cal-gyro-bias').textContent = cal.gyro_bias.map(v => f(v, 3)).join(', ');
+    document.getElementById('cal-acc-bias').textContent  = cal.accel_bias.map(v => f(v, 3)).join(', ');
+    document.getElementById('cal-mag-offset').textContent = cal.mag_offset.map(v => f(v, 2)).join(', ');
+  } catch (e) {
+    console.warn('Calibration fetch failed:', e);
+  }
+}
+
+async function calibrateLevel(enable) {
+  try {
+    await fetch(enable ? '/api/imu/zero' : '/api/imu/unzero', { method: 'POST' });
+    await fetchCalibrationState();
+  } catch (e) {
+    console.warn('Level calibration failed:', e);
+  }
+}
+
+function runGyroCalibration() {
+  if (_gyroCalTimer) return;
+  const btn = document.getElementById('btn-cal-gyro');
+  const tag = document.getElementById('cal-gyro-tag');
+  const prog = document.getElementById('cal-gyro-prog');
+  btn.disabled = true;
+  tag.textContent = 'Sampling…';
+  tag.className = 'tag warn';
+
+  const samples = [];
+  const total = 40; // ~2 seconds at 50ms
+  _gyroCalTimer = setInterval(async () => {
+    if (_latestData && _latestData.imu) {
+      const i = _latestData.imu;
+      samples.push([i.roll_rate, i.pitch_rate, i.yaw_rate]);
+    }
+    const pct = Math.min(100, (samples.length / total) * 100);
+    prog.style.width = pct.toFixed(0) + '%';
+
+    if (samples.length >= total) {
+      clearInterval(_gyroCalTimer);
+      _gyroCalTimer = null;
+      const avg = [0, 1, 2].map(k => samples.reduce((s, p) => s + p[k], 0) / samples.length);
+      try {
+        await fetch('/api/calibration/gyro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ x: avg[0], y: avg[1], z: avg[2] })
+        });
+        await fetchCalibrationState();
+        tag.textContent = 'Calibrated';
+        tag.className = 'tag ok';
+      } catch (e) {
+        tag.textContent = 'Error';
+      }
+      btn.disabled = false;
+    }
+  }, 50);
+}
+
+async function clearGyroBias() {
+  await fetch('/api/calibration/gyro', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ x: 0, y: 0, z: 0 })
+  });
+  document.getElementById('cal-gyro-prog').style.width = '0%';
+  document.getElementById('cal-gyro-tag').textContent = 'Cleared';
+  document.getElementById('cal-gyro-tag').className = 'tag';
+  await fetchCalibrationState();
+}
+
+function togglePose(el) {
+  el.classList.toggle('done');
+}
+
+async function captureFlatAccelBias() {
+  if (!_latestData || !_latestData.imu) return;
+  const i = _latestData.imu;
+  await fetch('/api/calibration/accel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ x: i.accel_x, y: i.accel_y, z: i.accel_z - 9.81 })
+  });
+  await fetchCalibrationState();
+}
+
+async function clearAccelBias() {
+  await fetch('/api/calibration/accel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ x: 0, y: 0, z: 0 })
+  });
+  document.querySelectorAll('#cal-pose-grid .pose-chip').forEach(c => c.classList.remove('done'));
+  await fetchCalibrationState();
+}
+
+async function toggleMagCalibration() {
+  const btn = document.getElementById('btn-cal-mag');
+  const tag = document.getElementById('cal-mag-tag');
+  if (!_magCalState.active) {
+    _magCalState = { active: true, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], samples: 0 };
+    btn.textContent = 'Save Compass Offset';
+    btn.className = 'btn success';
+    tag.textContent = 'Rotate Vehicle…';
+    tag.className = 'tag warn';
+  } else {
+    _magCalState.active = false;
+    btn.textContent = 'Start Compass Calibration';
+    btn.className = 'btn primary';
+    if (_magCalState.samples > 0) {
+      const ox = (_magCalState.min[0] + _magCalState.max[0]) / 2;
+      const oy = (_magCalState.min[1] + _magCalState.max[1]) / 2;
+      const oz = (_magCalState.min[2] + _magCalState.max[2]) / 2;
+      await fetch('/api/calibration/mag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ x: ox, y: oy, z: oz })
+      });
+      await fetchCalibrationState();
+      tag.textContent = 'Saved';
+      tag.className = 'tag ok';
+    } else {
+      tag.textContent = 'Idle';
+      tag.className = 'tag';
+    }
+  }
+}
+
+async function clearMagOffset() {
+  _magCalState.active = false;
+  document.getElementById('btn-cal-mag').textContent = 'Start Compass Calibration';
+  document.getElementById('btn-cal-mag').className = 'btn primary';
+  document.getElementById('cal-mag-prog').style.width = '0%';
+  document.getElementById('cal-mag-tag').textContent = 'Cleared';
+  document.getElementById('cal-mag-tag').className = 'tag';
+  await fetch('/api/calibration/mag', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ x: 0, y: 0, z: 0 })
+  });
+  await fetchCalibrationState();
+}
+
+async function resetAllCalibration() {
+  await fetch('/api/calibration/reset', { method: 'POST' });
+  document.getElementById('cal-gyro-prog').style.width = '0%';
+  document.getElementById('cal-mag-prog').style.width = '0%';
+  document.getElementById('cal-gyro-tag').textContent = 'Reset';
+  document.getElementById('cal-gyro-tag').className = 'tag';
+  document.getElementById('cal-mag-tag').textContent = 'Reset';
+  document.getElementById('cal-mag-tag').className = 'tag';
+  document.querySelectorAll('#cal-pose-grid .pose-chip').forEach(c => c.classList.remove('done'));
+  await fetchCalibrationState();
+}
+
+// ══════════════════════════════════════════════════
+//  TOPBAR SERIAL / TELEMETRY LINK CONTROLS
+// ══════════════════════════════════════════════════
+let _isValidatingLink = false;
+let _lastShownError = '';
+
+function showLinkError(msg) {
+  const banner = document.getElementById('link-error-banner');
+  const textEl = document.getElementById('link-error-text');
+  if (!banner || !textEl || !msg) return;
+  textEl.textContent = msg;
+  banner.classList.add('show');
+  _lastShownError = msg;
+}
+
+function hideLinkError() {
+  const banner = document.getElementById('link-error-banner');
+  if (banner) banner.classList.remove('show');
+}
+
+function updateTopLinkUI(ser) {
+  if (_isValidatingLink) return;
+
+  const btn = document.getElementById('btn-top-link');
+  const lbl = document.getElementById('top-link-lbl');
+  const pill = document.getElementById('top-link-pill');
+  const stateEl = document.getElementById('top-link-state');
+  if (!btn || !lbl || !pill || !stateEl) return;
+
+  btn.disabled = false;
+  btn.classList.remove('validating');
+
+  const isValidated = Boolean(ser.connected && ser.firmware_valid && ser.heartbeat_ok);
+
+  if (isValidated) {
+    btn.classList.add('connected');
+    lbl.textContent = 'Disconnect';
+    btn.title = 'Cut USB communication with ARIES board without disconnecting power';
+    pill.className = 'link-status-pill live';
+    const fwInfo = ser.board_id ? `${ser.board_id} v${ser.firmware_version || '?'}` : 'HB OK';
+    pill.title = `Validated firmware: ${fwInfo} (HB #${ser.heartbeat_seq || 0})`;
+    stateEl.textContent = (ser.port || 'ARIES') + (ser.hz ? ` • ${ser.hz}Hz` : ' • HB OK');
+    hideLinkError();
+    _lastShownError = '';
+  } else {
+    btn.classList.remove('connected');
+    lbl.textContent = 'Connect';
+    btn.title = 'Connect to ARIES board over USB and validate firmware heartbeat';
+    if (ser.error) {
+      pill.className = 'link-status-pill cut';
+      pill.title = ser.error;
+      stateEl.textContent = 'Validation Error';
+      if (ser.error !== _lastShownError) {
+        showLinkError(ser.error);
+      }
+    } else {
+      pill.className = 'link-status-pill cut';
+      pill.title = 'USB communication disconnected';
+      stateEl.textContent = 'Disconnected';
+    }
+  }
+}
+
+async function toggleTopLink() {
+  if (_isValidatingLink) return;
+  const btn = document.getElementById('btn-top-link');
+  const isConnected = btn && btn.classList.contains('connected');
+  if (isConnected) {
+    await disconnectSerial();
+  } else {
+    await connectSerial();
+  }
+}
+
+async function refreshSerialPorts() {
+  try {
+    const res = await fetch('/api/serial/ports', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const ports = data.ports || [];
+
+    const sel = document.getElementById('top-port');
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Auto</option>';
+      ports.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.device;
+        opt.textContent = p.device;
+        sel.appendChild(opt);
+      });
+      if (prev) sel.value = prev;
+    }
+
+    if (data.status) {
+      updateTopLinkUI(data.status);
+    }
+  } catch (e) {
+    console.warn('Failed to scan ports:', e);
+  }
+}
+
+async function connectSerial() {
+  const topPort = document.getElementById('top-port');
+  const topBaud = document.getElementById('top-baud');
+  const btn = document.getElementById('btn-top-link');
+  const lbl = document.getElementById('top-link-lbl');
+  const pill = document.getElementById('top-link-pill');
+  const stateEl = document.getElementById('top-link-state');
+  const port = (topPort && topPort.value) || null;
+  const baudrate = parseInt((topBaud && topBaud.value), 10) || 115200;
+
+  _isValidatingLink = true;
+  hideLinkError();
+  if (btn && lbl) {
+    btn.disabled = true;
+    btn.classList.remove('connected');
+    btn.classList.add('validating');
+    lbl.textContent = 'Validating…';
+  }
+  if (pill && stateEl) {
+    pill.className = 'link-status-pill searching';
+    stateEl.textContent = 'Checking Heartbeat…';
+  }
+
+  try {
+    const res = await fetch('/api/serial/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ port, baudrate })
+    });
+    const payload = await res.json();
+    _isValidatingLink = false;
+
+    if (!res.ok) {
+      const st = payload.status || { connected: false, firmware_valid: false, heartbeat_ok: false, error: payload.detail };
+      if (!st.error && payload.detail) st.error = payload.detail;
+      _lastShownError = '';
+      updateTopLinkUI(st);
+      return;
+    }
+    updateTopLinkUI(payload);
+  } catch (e) {
+    _isValidatingLink = false;
+    updateTopLinkUI({ connected: false, firmware_valid: false, heartbeat_ok: false, error: 'Connection request failed: ' + e.message });
+  }
+}
+
+async function disconnectSerial() {
+  hideLinkError();
+  _lastShownError = '';
+  try {
+    const res = await fetch('/api/serial/disconnect', { method: 'POST' });
+    if (res.ok) {
+      updateTopLinkUI(await res.json());
+    }
+  } catch (e) {
+    console.warn('Serial disconnect failed:', e);
+  }
+}
+
+refreshSerialPorts();
 
 // High-frequency polling (50ms = 20 Hz) for zero-lag telemetry
 async function poll() {
@@ -709,7 +1812,6 @@ function showMapError(msg) {
 window.updateMapDrone = function(){};
 window.clearTrail     = function(){};
 window.centerDrone    = function(){};
-window.cycleStyle     = function(){};
 
 (async function initMap() {
   try {
@@ -821,13 +1923,6 @@ window.cycleStyle     = function(){};
     window.centerDrone = function() {
       map.flyTo({ center: [_droneLng, _droneLat], zoom: 17, speed: 1.4 });
       userPanning = false;
-    };
-
-    window.cycleStyle = function() {
-      styleIdx = (styleIdx + 1) % STYLES.length;
-      document.getElementById('style-lbl').textContent = STYLES[styleIdx].label;
-      mapReady = false;
-      map.setStyle(STYLES[styleIdx].url);
     };
 
   } catch (e) {
